@@ -4377,7 +4377,7 @@ script_found:
 			}
 		}
 
-		__argv = malloc((argc + 2) * sizeof(const char *));
+		__argv = malloc((argc + 4) * sizeof(const char *));
 		if (!__argv) {
 			pr_err("malloc failed\n");
 			err = -ENOMEM;
@@ -4390,6 +4390,10 @@ script_found:
 			__argv[j++] = "-a";
 		for (i = 2; i < argc; i++)
 			__argv[j++] = argv[i];
+		if (rep_script_path && input_name) {
+			__argv[j++] = "-i";
+			__argv[j++] = input_name;
+		}
 		__argv[j++] = NULL;
 
 		execvp("/bin/sh", (char **)__argv);
