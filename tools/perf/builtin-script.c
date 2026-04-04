@@ -4377,7 +4377,7 @@ script_found:
 			}
 		}
 
-		__argv = malloc((argc + 4) * sizeof(const char *));
+		__argv = malloc((argc + 10) * sizeof(const char *));
 		if (!__argv) {
 			pr_err("malloc failed\n");
 			err = -ENOMEM;
@@ -4388,11 +4388,52 @@ script_found:
 		__argv[j++] = script_path;
 		if (system_wide)
 			__argv[j++] = "-a";
-		for (i = 2; i < argc; i++)
-			__argv[j++] = argv[i];
-		if (rep_script_path && input_name) {
-			__argv[j++] = "-i";
-			__argv[j++] = input_name;
+
+		if (rep_script_path) {
+			/*
+			 * Forward -i to the report script so that perf
+			 * reads the correct input file.  Also scan the
+			 * remaining argv for -i/--input that appeared
+			 * after "report <script>" (and thus was not
+			 * consumed by our option parser).
+			 */
+			const char *rep_input = input_name;
+
+			for (i = 2; i < argc; i++) {
+				if ((!strcmp(argv[i], "-i") ||
+				     !strcmp(argv[i], "--input")) &&
+				    i + 1 < argc) {
+					rep_input = argv[i + 1];
+					break;
+				}
+			}
+			if (rep_input) {
+				__argv[j++] = "-i";
+				__argv[j++] = rep_input;
+			}
+			/*
+			 * Insert "--" so that the report wrapper can
+			 * separate perf options from script options.
+			 * Script-specific options (e.g. --format,
+			 * --allow-download) are passed after "--" and
+			 * forwarded to the Python/Perl script without
+			 * being parsed by perf.
+			 */
+			__argv[j++] = "--";
+			/*
+			 * Also pass -i after "--" so the Python/Perl
+			 * script knows the input file (e.g. for
+			 * generating the report header).
+			 */
+			if (rep_input) {
+				__argv[j++] = "-i";
+				__argv[j++] = rep_input;
+			}
+			for (i = 2; i < argc; i++)
+				__argv[j++] = argv[i];
+		} else {
+			for (i = 2; i < argc; i++)
+				__argv[j++] = argv[i];
 		}
 		__argv[j++] = NULL;
 
