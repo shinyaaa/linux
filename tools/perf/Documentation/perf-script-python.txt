@@ -574,6 +574,22 @@ def auxtrace_error(typ, code, cpu, pid, tid, ip, ts, msg, cpumode, *x):
 The remaining sections provide descriptions of each of the available
 built-in perf script Python modules and their associated functions.
 
+ENVIRONMENT
+-----------
+
+perf script sets the following environment variables before starting a
+script:
+
+*PERF_EXEC_PATH* is the path to the perf executable's support files,
+typically used to set up the module search path as shown above.
+
+*PERF_SCRIPT_INPUT* is the name of the file that samples are read from,
+or "-" when samples are read from a pipe (e.g. in live mode).  Note that
+a -i/--input option on the perf script command line is consumed by perf
+script itself and is not passed to the script, so scripts that need the
+input file name (for example to read the perf.data header) should use
+this variable instead.
+
 AVAILABLE MODULES AND FUNCTIONS
 -------------------------------
 

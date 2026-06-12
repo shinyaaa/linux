@@ -4551,6 +4551,14 @@ script_found:
 		goto out_delete;
 
 	if (script_name) {
+		/*
+		 * Scripts cannot see which file samples are read from: -i is
+		 * consumed by perf script itself and never reaches the script.
+		 * Export the input file name ("-" for a pipe) so that scripts
+		 * needing it (e.g. flamegraph.py reading the perf.data header)
+		 * do not have to guess.
+		 */
+		setenv("PERF_SCRIPT_INPUT", data.is_pipe ? "-" : data.path, 1);
 		err = scripting_ops->start_script(script_name, argc, argv, session);
 		if (err)
 			goto out_delete;
