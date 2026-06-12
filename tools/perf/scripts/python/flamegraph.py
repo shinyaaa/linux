@@ -71,6 +71,12 @@ class FlameGraphCLI:
     def __init__(self, args):
         self.args = args
         self.stack = Node("all", "root")
+        # The -i option is consumed by perf script itself and never reaches
+        # this script, so prefer PERF_SCRIPT_INPUT, which perf sets to the
+        # file samples are read from ("-" when reading from a pipe).  The
+        # --input argument is kept for compatibility with direct invocations
+        # such as "perf script report flamegraph -- -i file".
+        self.input = args.input or os.environ.get("PERF_SCRIPT_INPUT")
 
     @staticmethod
     def get_libtype_from_dso(dso: Optional[str]) -> str:
@@ -122,7 +128,7 @@ class FlameGraphCLI:
         node.value += 1
 
     def get_report_header(self) -> str:
-        if self.args.input == "-":
+        if self.input == "-":
             # when this script is invoked with "perf script flamegraph",
             # no perf.data is created and we cannot read the header of it
             return ""
@@ -130,9 +136,9 @@ class FlameGraphCLI:
         try:
             # if the file name other than perf.data is given,
             # we read the header of that file
-            if self.args.input:
+            if self.input:
                 output = subprocess.check_output(["perf", "report", "--header-only",
-                                                  "-i", self.args.input])
+                                                  "-i", self.input])
             else:
                 output = subprocess.check_output(["perf", "report", "--header-only"])
 
@@ -167,7 +173,7 @@ js-d3-flame-graph or libjs-d3-flame-graph, specify an existing flame
 graph template (--template PATH) or use another output format (--format
 FORMAT).""",
                               file=sys.stderr)
-                        if self.args.input == "-":
+                        if self.input == "-":
                             print(
 """Not attempting to download Flame Graph template as script command line
 input is disabled due to using live mode. If you want to download the
